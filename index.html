@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="vi">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Catalog Tuần Tra</title>
+	<style>
+		:root {
+			--bg-1: #f8f5ef;
+			--bg-2: #e8efe5;
+			--ink: #1f2a2e;
+			--muted: #5d6a6f;
+			--card: #ffffff;
+			--accent: #1b7f63;
+			--border: #dce4df;
+			--shadow: 0 10px 30px rgba(26, 41, 34, 0.12);
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+			color: var(--ink);
+			background:
+				radial-gradient(circle at 10% 10%, #fff9ec 0, transparent 35%),
+				radial-gradient(circle at 90% 20%, #e5f6ef 0, transparent 30%),
+				linear-gradient(135deg, var(--bg-1), var(--bg-2));
+			min-height: 100vh;
+		}
+
+		.container {
+			width: min(1100px, calc(100% - 32px));
+			margin: 28px auto 40px;
+		}
+
+		.header {
+			display: grid;
+			gap: 10px;
+			margin-bottom: 20px;
+			animation: fadeUp 500ms ease-out;
+		}
+
+		h1 {
+			margin: 0;
+			font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+			letter-spacing: 0.02em;
+		}
+
+		.sub {
+			margin: 0;
+			color: var(--muted);
+			line-height: 1.5;
+		}
+
+		.controls {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+			margin: 14px 0 26px;
+			animation: fadeUp 700ms ease-out;
+		}
+
+		.search {
+			flex: 1 1 240px;
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 11px 14px;
+			background: #fff;
+			font-size: 0.98rem;
+			color: var(--ink);
+		}
+
+		.search:focus {
+			outline: 2px solid #84d8bd;
+			border-color: transparent;
+		}
+
+		.note {
+			margin: 0;
+			color: var(--muted);
+			font-size: 0.92rem;
+			align-self: center;
+		}
+
+		.grid {
+			display: grid;
+			gap: 16px;
+			grid-template-columns: 1fr;
+		}
+
+		.card {
+			display: grid;
+			grid-template-columns: minmax(120px, 38%) 1fr;
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			overflow: hidden;
+			box-shadow: var(--shadow);
+			transform: translateY(8px);
+			opacity: 0;
+			animation: cardIn 450ms ease-out forwards;
+		}
+
+		.thumb {
+			width: 100%;
+			height: 100%;
+			min-height: 120px;
+			object-fit: cover;
+			display: block;
+			background: #edf2ee;
+			cursor: zoom-in;
+		}
+
+		.card-body {
+			padding: 12px 12px 14px;
+			display: grid;
+			gap: 8px;
+		}
+
+		.desc {
+			margin: 0;
+			white-space: pre-line;
+			line-height: 1.45;
+			font-size: 0.95rem;
+		}
+
+		.desc-box {
+			border: 1px solid var(--border);
+			background: #f9fcfa;
+			border-radius: 10px;
+			padding: 10px;
+			max-height: 140px;
+			overflow: auto;
+		}
+
+		.path {
+			color: var(--muted);
+			font-size: 0.8rem;
+			word-break: break-all;
+		}
+
+		.empty,
+		.error,
+		.loading {
+			background: #fff;
+			border: 1px dashed var(--border);
+			border-radius: 14px;
+			padding: 20px;
+			color: var(--muted);
+			text-align: center;
+		}
+
+		.viewer {
+			position: fixed;
+			inset: 0;
+			background: rgba(13, 22, 18, 0.88);
+			backdrop-filter: blur(2px);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			z-index: 30;
+			padding: 16px;
+		}
+
+		.viewer.is-open {
+			display: flex;
+		}
+
+		.viewer-panel {
+			position: relative;
+			width: min(1100px, 100%);
+			height: min(84vh, 760px);
+			background: rgba(255, 255, 255, 0.05);
+			border: 1px solid rgba(255, 255, 255, 0.2);
+			border-radius: 14px;
+			overflow: hidden;
+			display: grid;
+			grid-template-rows: 1fr auto;
+		}
+
+		.viewer-main {
+			display: grid;
+			grid-template-columns: 1fr;
+			grid-template-rows: minmax(0, 1fr) auto;
+			min-height: 0;
+		}
+
+		.viewer-stage {
+			position: relative;
+			overflow: hidden;
+			touch-action: none;
+			cursor: grab;
+			border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+		}
+
+		.viewer-stage.dragging {
+			cursor: grabbing;
+		}
+
+		.viewer-image {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			max-width: 100%;
+			max-height: 100%;
+			transform: translate(-50%, -50%) scale(1);
+			transform-origin: center center;
+			user-select: none;
+			-webkit-user-drag: none;
+		}
+
+		.viewer-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 10px 12px;
+			background: rgba(10, 20, 16, 0.55);
+			color: #e7f2ed;
+		}
+
+		.viewer-controls {
+			display: flex;
+			gap: 8px;
+		}
+
+		.viewer-btn {
+			border: 1px solid rgba(231, 242, 237, 0.45);
+			background: rgba(231, 242, 237, 0.1);
+			color: #f2f8f5;
+			border-radius: 9px;
+			padding: 8px 11px;
+			font-size: 0.9rem;
+			line-height: 1;
+			cursor: pointer;
+		}
+
+		.viewer-btn:hover {
+			background: rgba(231, 242, 237, 0.2);
+		}
+
+		.viewer-meta {
+			font-size: 0.9rem;
+			color: #d7e9e1;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.viewer-desc-wrap {
+			padding: 14px 12px;
+			overflow: auto;
+			background: rgba(10, 20, 16, 0.35);
+			max-height: min(30vh, 220px);
+		}
+
+		.viewer-desc-title {
+			margin: 0 0 8px;
+			font-size: 0.9rem;
+			color: #cae5da;
+		}
+
+		.viewer-desc {
+			margin: 0;
+			color: #f0f8f4;
+			white-space: pre-line;
+			line-height: 1.5;
+			font-size: 0.95rem;
+		}
+
+		.viewer-close {
+			position: absolute;
+			top: 10px;
+			right: 10px;
+			z-index: 2;
+		}
+
+		@media (min-width: 760px) {
+			.grid {
+				grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+			}
+
+			.card {
+				grid-template-columns: minmax(180px, 34%) 1fr;
+			}
+
+			.thumb {
+				min-height: 150px;
+			}
+		}
+
+		@media (max-width: 640px) {
+			.viewer-desc {
+				font-size: 0.86rem;
+			}
+
+			.viewer-btn {
+				padding: 7px 9px;
+			}
+		}
+
+		@keyframes fadeUp {
+			from { opacity: 0; transform: translateY(8px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+
+		@keyframes cardIn {
+			to { opacity: 1; transform: translateY(0); }
+		}
+	</style>
+</head>
+<body>
+	<main class="container">
+		<header class="header">
+			<h1>Xem đi rồi ăn hành</h1>
+		</header>
+
+		<section class="controls">
+			<input id="search" class="search" type="search" placeholder="Tìm theo mô tả hoặc tên ảnh...">
+			<p id="count" class="note"></p>
+		</section>
+
+		<section id="catalog" class="grid" aria-live="polite"></section>
+	</main>
+
+	<div id="viewer" class="viewer" aria-hidden="true">
+		<div class="viewer-panel" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+			<button id="viewerCloseTop" class="viewer-btn viewer-close" type="button" aria-label="Đóng">Đóng</button>
+			<div class="viewer-main">
+				<div id="viewerStage" class="viewer-stage">
+					<img id="viewerImage" class="viewer-image" alt="Ảnh phóng to">
+				</div>
+				<div class="viewer-desc-wrap">
+					<p class="viewer-desc-title">Mô tả</p>
+					<p id="viewerDesc" class="viewer-desc"></p>
+				</div>
+			</div>
+			<div class="viewer-bar">
+				<div id="viewerMeta" class="viewer-meta"></div>
+				<div class="viewer-controls">
+					<button id="viewerPrev" class="viewer-btn" type="button" aria-label="Ảnh trước">Trước</button>
+					<button id="viewerZoomOut" class="viewer-btn" type="button" aria-label="Thu nhỏ">-</button>
+					<button id="viewerZoomIn" class="viewer-btn" type="button" aria-label="Phóng to">+</button>
+					<button id="viewerNext" class="viewer-btn" type="button" aria-label="Ảnh sau">Sau</button>
+					<button id="viewerClose" class="viewer-btn" type="button" aria-label="Đóng">Đóng</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		const CSV_FILE = "./data.csv";
+		const DEFAULT_IMAGE_DIR = "images/";
+
+		const catalogEl = document.getElementById("catalog");
+		const searchEl = document.getElementById("search");
+		const countEl = document.getElementById("count");
+		const viewerEl = document.getElementById("viewer");
+		const viewerStageEl = document.getElementById("viewerStage");
+		const viewerImageEl = document.getElementById("viewerImage");
+		const viewerDescEl = document.getElementById("viewerDesc");
+		const viewerMetaEl = document.getElementById("viewerMeta");
+		const viewerPrevEl = document.getElementById("viewerPrev");
+		const viewerNextEl = document.getElementById("viewerNext");
+		const viewerZoomInEl = document.getElementById("viewerZoomIn");
+		const viewerZoomOutEl = document.getElementById("viewerZoomOut");
+		const viewerCloseEl = document.getElementById("viewerClose");
+		const viewerCloseTopEl = document.getElementById("viewerCloseTop");
+
+		let allItems = [];
+		let visibleItems = [];
+		let viewerIndex = 0;
+		let viewerScale = 1;
+		let viewerOffsetX = 0;
+		let viewerOffsetY = 0;
+		let isDragging = false;
+		let dragStartX = 0;
+		let dragStartY = 0;
+		let dragStartOffsetX = 0;
+		let dragStartOffsetY = 0;
+
+		function looksLikeNewRecordPath(value) {
+			const v = value.trim().toLowerCase();
+			return /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(v) || v.startsWith("http://") || v.startsWith("https://") || v.startsWith("images/") || v.startsWith("./") || v.startsWith("../") || /^[a-z0-9_-]+\//i.test(v);
+		}
+
+		function parseFlexibleCsv(text) {
+			const rows = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+			const items = [];
+			let current = null;
+
+			for (const rawRow of rows) {
+				const row = rawRow.trim();
+				if (!row) {
+					if (current) current.description += "\n";
+					continue;
+				}
+
+				const commaIndex = row.indexOf(",");
+				if (commaIndex > -1) {
+					const first = row.slice(0, commaIndex).trim();
+					const second = row.slice(commaIndex + 1).trim();
+
+					if (looksLikeNewRecordPath(first)) {
+						current = { image: first, description: second };
+						items.push(current);
+						continue;
+					}
+				}
+
+				if (current) {
+					current.description += (current.description ? "\n" : "") + row;
+				}
+			}
+
+			return items.map((it) => ({
+				...it,
+				description: it.description
+					.replace(/\\r\\n/g, "\n")
+					.replace(/\\n/g, "\n")
+					.replace(/\\r/g, "\n")
+					.replace(/\n{3,}/g, "\n\n")
+					.trim()
+			}));
+		}
+
+		function normalizeImagePath(path) {
+			if (!path) return "";
+			const cleaned = path.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+			if (/^https?:\/\//i.test(cleaned)) return cleaned;
+
+			// If only filename is provided, assume images/ directory.
+			const finalPath = cleaned.includes("/") ? cleaned : `${DEFAULT_IMAGE_DIR}${cleaned}`;
+			return new URL(finalPath, document.baseURI).href;
+		}
+
+		function render(items) {
+			visibleItems = items;
+
+			if (!items.length) {
+				catalogEl.innerHTML = '<div class="empty">Không có kết quả phù hợp.</div>';
+				countEl.textContent = "0 mục";
+				return;
+			}
+
+			catalogEl.innerHTML = items
+				.map((item, i) => {
+					const safeDesc = item.description
+						.replaceAll("&", "&amp;")
+						.replaceAll("<", "&lt;")
+						.replaceAll(">", "&gt;");
+
+					return `
+						<article class="card" style="animation-delay:${Math.min(i * 40, 320)}ms">
+							<img class="thumb" data-index="${i}" src="${normalizeImagePath(item.image)}" alt="${safeDesc.slice(0, 90) || "Hình ảnh"}" loading="lazy">
+							<div class="card-body">
+								<div class="desc-box">
+									<p class="desc">${safeDesc}</p>
+								</div>
+							</div>
+						</article>
+					`;
+				})
+				.join("");
+
+			countEl.textContent = `${items.length} mục`;
+		}
+
+		function clampOffset() {
+			if (viewerScale <= 1) {
+				viewerOffsetX = 0;
+				viewerOffsetY = 0;
+				return;
+			}
+
+			const imgWidth = viewerImageEl.naturalWidth || 1;
+			const imgHeight = viewerImageEl.naturalHeight || 1;
+			const stageWidth = viewerStageEl.clientWidth || 1;
+			const stageHeight = viewerStageEl.clientHeight || 1;
+			const renderedScale = Math.min(stageWidth / imgWidth, stageHeight / imgHeight);
+			const baseWidth = imgWidth * renderedScale;
+			const baseHeight = imgHeight * renderedScale;
+			const zoomedWidth = baseWidth * viewerScale;
+			const zoomedHeight = baseHeight * viewerScale;
+			const maxX = Math.max((zoomedWidth - stageWidth) / 2, 0);
+			const maxY = Math.max((zoomedHeight - stageHeight) / 2, 0);
+
+			viewerOffsetX = Math.max(-maxX, Math.min(maxX, viewerOffsetX));
+			viewerOffsetY = Math.max(-maxY, Math.min(maxY, viewerOffsetY));
+		}
+
+		function updateViewerTransform() {
+			clampOffset();
+			viewerImageEl.style.transform = `translate(calc(-50% + ${viewerOffsetX}px), calc(-50% + ${viewerOffsetY}px)) scale(${viewerScale})`;
+		}
+
+		function setViewerScale(nextScale) {
+			viewerScale = Math.max(1, Math.min(5, nextScale));
+			updateViewerTransform();
+		}
+
+		function loadViewerItem(index) {
+			if (!visibleItems.length) return;
+			viewerIndex = (index + visibleItems.length) % visibleItems.length;
+			const item = visibleItems[viewerIndex];
+			viewerImageEl.src = normalizeImagePath(item.image);
+			viewerImageEl.alt = item.description || "Ảnh";
+			viewerDescEl.textContent = item.description || "";
+			viewerMetaEl.textContent = `Ảnh ${viewerIndex + 1}/${visibleItems.length}`;
+			viewerScale = 1;
+			viewerOffsetX = 0;
+			viewerOffsetY = 0;
+			updateViewerTransform();
+		}
+
+		function openViewer(index) {
+			if (!visibleItems.length) return;
+			viewerEl.classList.add("is-open");
+			viewerEl.setAttribute("aria-hidden", "false");
+			document.body.style.overflow = "hidden";
+			loadViewerItem(index);
+		}
+
+		function closeViewer() {
+			viewerEl.classList.remove("is-open");
+			viewerEl.setAttribute("aria-hidden", "true");
+			document.body.style.overflow = "";
+			isDragging = false;
+			viewerStageEl.classList.remove("dragging");
+		}
+
+		function showLoading() {
+			catalogEl.innerHTML = '<div class="loading">Đang tải dữ liệu...</div>';
+			countEl.textContent = "";
+		}
+
+		function showError(message) {
+			catalogEl.innerHTML = `<div class="error">${message}</div>`;
+			countEl.textContent = "";
+		}
+
+		function filterAndRender() {
+			const keyword = searchEl.value.trim().toLowerCase();
+			if (!keyword) {
+				render(allItems);
+				return;
+			}
+
+			const filtered = allItems.filter((item) => {
+				return (
+					item.image.toLowerCase().includes(keyword) ||
+					item.description.toLowerCase().includes(keyword)
+				);
+			});
+			render(filtered);
+		}
+
+		catalogEl.addEventListener("click", (event) => {
+			const thumb = event.target.closest(".thumb");
+			if (!thumb) return;
+			const index = Number(thumb.dataset.index || 0);
+			openViewer(index);
+		});
+
+		viewerPrevEl.addEventListener("click", () => loadViewerItem(viewerIndex - 1));
+		viewerNextEl.addEventListener("click", () => loadViewerItem(viewerIndex + 1));
+		viewerZoomInEl.addEventListener("click", () => setViewerScale(viewerScale + 0.35));
+		viewerZoomOutEl.addEventListener("click", () => setViewerScale(viewerScale - 0.35));
+		viewerCloseEl.addEventListener("click", closeViewer);
+		viewerCloseTopEl.addEventListener("click", closeViewer);
+
+		viewerEl.addEventListener("click", (event) => {
+			if (event.target === viewerEl) closeViewer();
+		});
+
+		window.addEventListener("keydown", (event) => {
+			if (!viewerEl.classList.contains("is-open")) return;
+			if (event.key === "Escape") closeViewer();
+			if (event.key === "ArrowLeft") loadViewerItem(viewerIndex - 1);
+			if (event.key === "ArrowRight") loadViewerItem(viewerIndex + 1);
+			if (event.key === "+" || event.key === "=") setViewerScale(viewerScale + 0.35);
+			if (event.key === "-") setViewerScale(viewerScale - 0.35);
+		});
+
+		viewerStageEl.addEventListener("wheel", (event) => {
+			event.preventDefault();
+			const delta = event.deltaY > 0 ? -0.2 : 0.2;
+			setViewerScale(viewerScale + delta);
+		}, { passive: false });
+
+		viewerStageEl.addEventListener("pointerdown", (event) => {
+			if (!viewerEl.classList.contains("is-open")) return;
+			isDragging = true;
+			dragStartX = event.clientX;
+			dragStartY = event.clientY;
+			dragStartOffsetX = viewerOffsetX;
+			dragStartOffsetY = viewerOffsetY;
+			viewerStageEl.classList.add("dragging");
+			viewerStageEl.setPointerCapture(event.pointerId);
+		});
+
+		viewerStageEl.addEventListener("pointermove", (event) => {
+			if (!isDragging || viewerScale <= 1) return;
+			viewerOffsetX = dragStartOffsetX + (event.clientX - dragStartX);
+			viewerOffsetY = dragStartOffsetY + (event.clientY - dragStartY);
+			updateViewerTransform();
+		});
+
+		viewerStageEl.addEventListener("pointerup", (event) => {
+			if (!isDragging) return;
+			isDragging = false;
+			viewerStageEl.classList.remove("dragging");
+			viewerStageEl.releasePointerCapture(event.pointerId);
+		});
+
+		viewerStageEl.addEventListener("pointercancel", () => {
+			isDragging = false;
+			viewerStageEl.classList.remove("dragging");
+		});
+
+		window.addEventListener("resize", () => {
+			if (viewerEl.classList.contains("is-open")) {
+				updateViewerTransform();
+			}
+		});
+
+		viewerImageEl.addEventListener("load", () => {
+			if (viewerEl.classList.contains("is-open")) {
+				updateViewerTransform();
+			}
+		});
+
+		async function init() {
+			showLoading();
+			try {
+				const res = await fetch(CSV_FILE, { cache: "no-store" });
+				if (!res.ok) {
+					throw new Error(`Không đọc được ${CSV_FILE} (HTTP ${res.status})`);
+				}
+
+				const csvText = await res.text();
+				allItems = parseFlexibleCsv(csvText);
+
+				if (!allItems.length) {
+					showError("CSV không có dữ liệu hợp lệ. Kiểm tra định dạng: image_path,description");
+					return;
+				}
+
+				filterAndRender();
+			} catch (err) {
+				showError(err.message || "Có lỗi xảy ra khi đọc file CSV.");
+			}
+		}
+
+		searchEl.addEventListener("input", filterAndRender);
+		init();
+	</script>
+</body>
+</html>
