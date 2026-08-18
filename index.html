@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Catalog Tuần Tra</title>
+	<title>XXXXXXXXXX</title>
 	<style>
 		:root {
 			--bg-1: #f8f5ef;
@@ -53,6 +53,37 @@
 			margin: 0;
 			color: var(--muted);
 			line-height: 1.5;
+		}
+
+		.header-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+		}
+
+		.discord-link {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			padding: 10px 14px;
+			border-radius: 12px;
+			background: #5865f2;
+			color: #fff;
+			text-decoration: none;
+			font-weight: 600;
+			font-size: 0.94rem;
+			box-shadow: 0 8px 20px rgba(60, 70, 180, 0.28);
+			transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+		}
+
+		.discord-link:hover {
+			transform: translateY(-1px);
+			box-shadow: 0 10px 24px rgba(60, 70, 180, 0.34);
+		}
+
+		.discord-link:active {
+			transform: translateY(0);
+			opacity: 0.95;
 		}
 
 		.controls {
@@ -293,6 +324,10 @@
 		}
 
 		@media (max-width: 640px) {
+			.discord-link {
+				width: 100%;
+			}
+
 			.viewer-desc {
 				font-size: 0.86rem;
 			}
@@ -316,6 +351,9 @@
 	<main class="container">
 		<header class="header">
 			<h1>Xem đi rồi ăn hành</h1>
+			<div class="header-actions">
+				<a class="discord-link" href="https://discord.gg/your-invite" target="_blank" rel="noopener noreferrer">Vào Discord</a>
+			</div>
 		</header>
 
 		<section class="controls">
